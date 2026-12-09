@@ -19,8 +19,6 @@ import functools
 import signal
 import sys
 
-from rclpy.executors import ExternalShutdownException
-
 from ros2cli.color import ColorState
 from ros2cli.command import add_subparsers_on_demand
 
@@ -103,8 +101,12 @@ def main(*, script_name='ros2', argv=None, description=None, extension=None):
         rc = extension.main(parser=parser, args=args)
     except KeyboardInterrupt:
         rc = signal.SIGINT
-    except ExternalShutdownException:
-        rc = signal.SIGTERM
     except RuntimeError as e:
         rc = str(e)
+    except Exception as e:
+        # imported lazily so plain commands don't pay for rclpy
+        from rclpy.executors import ExternalShutdownException
+        if not isinstance(e, ExternalShutdownException):
+            raise
+        rc = signal.SIGTERM
     return rc
